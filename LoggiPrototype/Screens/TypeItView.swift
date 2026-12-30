@@ -2,85 +2,110 @@ import SwiftUI
 
 /// The "Type it" sheet with a meal typed in, measured from the Figma screens "Type it" and "Type it, estimating".
 struct TypeItView: View {
-    @Binding var typed: String
-    /// Leave out when it opens after Snap it, where there's a back arrow instead.
-    var close: (() -> Void)?
-    /// Called when the pretend estimate is ready.
-    let estimated: () -> Void
+	// MARK: Passed in
 
-    /// How long the pretend estimate takes, in seconds.
-    private let estimateTime = 1
+	@Binding var typed: String
 
-    @State private var estimating = false
-    @FocusState private var isTyping: Bool
+	/// Leave out when it opens after Snap it, where there's a back arrow instead.
+	var close: (() -> Void)?
 
-    var body: some View {
-        SheetPage(title: "Type it", close: close, isTyping: isTyping) {
-            VStack(alignment: .leading, spacing: 16) {
-                MealAndTime()
-                TextField("What did you eat?", text: $typed, axis: .vertical)
-                    .focused($isTyping)
-                    .mealTextBox()
-                spotted
-            }
-            .padding(.horizontal, 24)
-        } actions: {
-            WideButton(color: estimating ? .quiet : .brandLime, action: estimate) {
-                HStack(spacing: 6) {
-                    if estimating {
-                        ProgressView()
-                        Text("Estimating…").foregroundStyle(Color.softInk)
-                    } else {
-                        Image(systemName: "sparkles").scaleEffect(y: -1)
-                        Text("Estimate meal")
-                    }
-                }
-            }
-            .allowsHitTesting(!estimating)
-            WideButton(action: {}) { Text("Enter it manually") } // Doesn't go anywhere yet.
-        }
-        .task(id: estimating) {
-            guard estimating else { return }
-            try? await Task.sleep(for: .seconds(estimateTime))
-            guard !Task.isCancelled else { return }
-            estimated()
+	/// Called when the pretend estimate is ready.
+	let estimated: () -> Void
 
-            // Once it's out of view, get the button ready for anyone who comes back.
-            try? await Task.sleep(for: .seconds(1.2))
-            estimating = false
-        }
-    }
+	// MARK: Timing
 
-    private func estimate() {
-        estimating = true
-        Task { isTyping = false } // A moment later, or the button doesn't move along with the keyboard
-    }
+	/// How long the pretend estimate takes, in seconds.
+	private let estimateTime = 1
 
-    private var spotted: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Spotted so far")
-                .font(.system(size: 15, weight: .semibold))
-                .frame(height: 22)
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    chip("Eggs × 2", .tilePeach)
-                    chip("Toast", .brandLilac)
-                    chip("Oat latte", .tileBlue)
-                }
-                chip("Whipped cream", .brandPink)
-            }
-        }
-    }
+	// MARK: State (what it remembers)
 
-    private func chip(_ name: String, _ color: Color) -> some View {
-        Text(name)
-            .font(.system(size: 16, weight: .semibold))
-            .padding(.horizontal, 16)
-            .frame(height: 44)
-            .background(color, in: .capsule)
-    }
+	@State private var estimating = false
+	@FocusState private var isTyping: Bool
+
+	// MARK: Body (what it shows)
+
+	var body: some View {
+		SheetPage(title: "Type it", close: close, isTyping: isTyping) {
+			VStack(alignment: .leading, spacing: 16) {
+				MealAndTime()
+				TextField("What did you eat?", text: $typed, axis: .vertical)
+					.focused($isTyping)
+					.mealTextBox()
+				spotted
+			}
+			.padding(.horizontal, 24)
+		} actions: {
+			WideButton(color: estimating ? .quiet : .brandLime, action: estimate) {
+				HStack(spacing: 6) {
+					if estimating {
+						ProgressView()
+						Text("Estimating…").foregroundStyle(Color.softInk)
+					} else {
+						Image(systemName: "sparkles").scaleEffect(y: -1)
+						Text("Estimate meal")
+					}
+				}
+			}
+			.allowsHitTesting(!estimating)
+
+			// Doesn't go anywhere yet.
+			WideButton(action: {}) { Text("Enter it manually") }
+		}
+
+		// The pretend estimate, once the button is tapped
+		.task(id: estimating) {
+			guard estimating else { return }
+			try? await Task.sleep(for: .seconds(estimateTime))
+			guard !Task.isCancelled else { return }
+
+			estimated()
+
+			// Once it's out of view, get the button ready for anyone who comes back.
+			try? await Task.sleep(for: .seconds(1.2))
+			estimating = false
+		}
+	}
+
+	// MARK: Actions (what happens)
+
+	private func estimate() {
+		estimating = true
+		// A moment later, or the button doesn't move along with the keyboard
+		Task { isTyping = false }
+	}
+
+	// MARK: Pieces of the body
+
+	private var spotted: some View {
+		VStack(alignment: .leading, spacing: 12) {
+			Text("Spotted so far")
+				.font(.system(size: 15, weight: .semibold))
+				.frame(height: 22)
+
+			VStack(alignment: .leading, spacing: 8) {
+				HStack(spacing: 8) {
+					chip("Eggs × 2", .tilePeach)
+					chip("Toast", .brandLilac)
+					chip("Oat latte", .tileBlue)
+				}
+				chip("Whipped cream", .brandPink)
+			}
+		}
+	}
+
+	private func chip(_ name: String, _ color: Color) -> some View {
+		Text(name)
+			.font(.system(size: 16, weight: .semibold))
+			.padding(.horizontal, 16)
+			.frame(height: 44)
+			.background(color, in: .capsule)
+	}
 }
 
+// MARK: - Preview
+
 #Preview {
-    NavigationStack { TypeItView(typed: .constant(MealItem.typed), close: {}, estimated: {}) }
+	NavigationStack {
+		TypeItView(typed: .constant(MealItem.typed), close: {}, estimated: {})
+	}
 }
