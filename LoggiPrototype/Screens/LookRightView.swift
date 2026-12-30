@@ -5,6 +5,8 @@ struct LookRightView: View {
     let food: Food
     var way = Way.typeIt
     let save: () -> Void
+    /// Opens the page to type the calories, with the total and the foods that are here now.
+    var enterTotal: (_ total: Int, _ foods: String) -> Void = { _, _ in }
 
     @Environment(\.meal) private var meal
     @State private var latteSize = "Large"
@@ -12,13 +14,16 @@ struct LookRightView: View {
     @State private var opened: MealItem?
     @State private var isAdding = false
 
+    private var total: Int { items.reduce(0) { $0 + $1.calories } }
     private var isEstimating: Bool { items.contains(where: \.isEstimating) }
 
     var body: some View {
         SheetPage(title: "Look right?") {
             VStack(alignment: .leading, spacing: 16) {
                 MealAndTime()
-                EstimateCard(food: food, total: items.reduce(0) { $0 + $1.calories }, wait: 0, way: way)
+                EstimateCard(food: food, total: total, wait: 0, way: way) {
+                    enterTotal(total, items.map(\.name).formatted(.list(type: .and)))
+                }
                 itemList
                 if items.contains(where: { $0.name == "Oat latte" }) { latteQuestion }
             }

@@ -18,9 +18,10 @@ struct LogMealSheet: View {
     var extraWait = 0.0
     let close: () -> Void
 
-    private enum Step: Hashable { case photo, allowCamera, cameraOff, typeIt, lookRight(Way) }
+    private enum Step: Hashable { case photo, allowCamera, cameraOff, typeIt, lookRight(Way), enterTotal(Int, words: String) }
 
     @State private var steps: [Step] = []
+    @State private var typed = MealItem.typed
     @State private var plate = Plate()
     @State private var showsCamera = false
     @State private var showsPhotos = false
@@ -56,7 +57,7 @@ struct LogMealSheet: View {
     @ViewBuilder private var firstPage: some View {
         switch way {
         case .typeIt:
-            TypeItView(close: close) { steps.append(.lookRight(.typeIt)) }
+            TypeItView(typed: $typed, close: close) { steps.append(.lookRight(.typeIt)) }
         case .snapIt:
             SnapItStartView(close: close, sources: sources)
         }
@@ -77,9 +78,13 @@ struct LogMealSheet: View {
             // Changing a photo keeps the back arrow, so the photo that's there isn't lost.
             CameraOffView(close: steps.first == .photo ? nil : close) { showsPhotos = true }
         case .typeIt:
-            TypeItView { steps.append(.lookRight(.typeIt)) }
+            TypeItView(typed: $typed) { steps.append(.lookRight(.typeIt)) }
         case .lookRight(let way):
-            LookRightView(food: food, way: way, save: close)
+            LookRightView(food: food, way: way, save: close) { total, foods in
+                steps.append(.enterTotal(total, words: way == .typeIt ? typed : foods))
+            }
+        case .enterTotal(let total, let words):
+            EnterTotalView(total: total, words: words, save: close)
         }
     }
 

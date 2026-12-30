@@ -9,6 +9,7 @@ struct EstimateCard: View {
     var wait = 0.05
     /// How the meal was logged, for "How estimates work".
     var way = Way.typeIt
+    var enterTotal: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
@@ -63,7 +64,7 @@ struct EstimateCard: View {
     /// Going back to change the words or the photo isn't in here, the back arrow already does that.
     private var tag: some View {
         Menu {
-            Button("Enter calories myself", systemImage: "keyboard") {} // Doesn't go anywhere yet.
+            Button("Enter calories myself", systemImage: "keyboard") { afterMenuCloses(enterTotal) }
             Button("How estimates work", systemImage: "questionmark.circle") { afterMenuCloses { explains = true } }
         } label: {
             Label {

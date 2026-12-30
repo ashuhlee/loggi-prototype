@@ -2,6 +2,7 @@ import SwiftUI
 
 /// The "Type it" sheet with a meal typed in, measured from the Figma screens "Type it" and "Type it, estimating".
 struct TypeItView: View {
+    @Binding var typed: String
     /// Leave out when it opens after Snap it, where there's a back arrow instead.
     var close: (() -> Void)?
     /// Called when the pretend estimate is ready.
@@ -11,7 +12,6 @@ struct TypeItView: View {
     private let estimateTime = 1
 
     @State private var estimating = false
-    @State private var typed = MealItem.typed
     @FocusState private var isTyping: Bool
 
     var body: some View {
@@ -20,10 +20,7 @@ struct TypeItView: View {
                 MealAndTime()
                 TextField("What did you eat?", text: $typed, axis: .vertical)
                     .focused($isTyping)
-                    .font(.system(size: 17, weight: .medium))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(20)
-                    .background(Color.surface, in: .rect(cornerRadius: 28, style: .circular))
+                    .mealTextBox()
                 spotted
             }
             .padding(.horizontal, 24)
@@ -85,5 +82,5 @@ struct TypeItView: View {
 }
 
 #Preview {
-    NavigationStack { TypeItView(close: {}, estimated: {}) }
+    NavigationStack { TypeItView(typed: .constant(MealItem.typed), close: {}, estimated: {}) }
 }

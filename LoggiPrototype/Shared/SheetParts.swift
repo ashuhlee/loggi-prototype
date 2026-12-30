@@ -169,6 +169,14 @@ extension Text {
 }
 
 extension View {
+    /// The gray box around "What did you eat?".
+    func mealTextBox() -> some View {
+        font(.system(size: 17, weight: .medium))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20)
+            .background(Color.surface, in: .rect(cornerRadius: 28, style: .circular))
+    }
+
     /// How a full-width button looks. On its own for menus, which bring their own button.
     func wideButton(_ color: Color) -> some View {
         font(.system(size: 16, weight: .semibold))
