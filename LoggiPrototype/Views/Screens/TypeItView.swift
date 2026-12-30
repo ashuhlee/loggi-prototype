@@ -9,17 +9,12 @@ struct TypeItView: View {
 	/// Leave out when it opens after Snap it, where there's a back arrow instead.
 	var close: (() -> Void)?
 
-	/// Called when the pretend estimate is ready.
+	/// Called when the estimate is ready.
 	let estimated: () -> Void
-
-	// MARK: Timing
-
-	/// How long the pretend estimate takes, in seconds.
-	private let estimateTime = 1
 
 	// MARK: State (what it remembers)
 
-	@State private var estimating = false
+	@State private var viewModel = TypeItViewModel()
 	@FocusState private var isTyping: Bool
 
 	// MARK: Body (what it shows)
@@ -35,9 +30,12 @@ struct TypeItView: View {
 			}
 			.padding(.horizontal, 24)
 		} actions: {
-			WideButton(color: estimating ? .quiet : .brandLime, action: estimate) {
+			WideButton(
+				color: viewModel.isEstimating ? .quiet : .brandLime,
+				action: estimate
+			) {
 				HStack(spacing: 6) {
-					if estimating {
+					if viewModel.isEstimating {
 						ProgressView()
 						Text("Estimating…").foregroundStyle(Color.softInk)
 					} else {
@@ -46,30 +44,22 @@ struct TypeItView: View {
 					}
 				}
 			}
-			.allowsHitTesting(!estimating)
+			.allowsHitTesting(!viewModel.isEstimating)
 
 			// Doesn't go anywhere yet.
 			WideButton(action: {}) { Text("Enter it manually") }
 		}
 
-		// The pretend estimate, once the button is tapped
-		.task(id: estimating) {
-			guard estimating else { return }
-			try? await Task.sleep(for: .seconds(estimateTime))
-			guard !Task.isCancelled else { return }
-
-			estimated()
-
-			// Once it's out of view, get the button ready for anyone who comes back.
-			try? await Task.sleep(for: .seconds(1.2))
-			estimating = false
+		// Estimates once the button is tapped
+		.task(id: viewModel.isEstimating) {
+			await viewModel.estimate(then: estimated)
 		}
 	}
 
 	// MARK: Actions (what happens)
 
 	private func estimate() {
-		estimating = true
+		viewModel.startEstimate()
 		// A moment later, or the button doesn't move along with the keyboard
 		Task { isTyping = false }
 	}

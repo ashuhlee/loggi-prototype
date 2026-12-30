@@ -12,18 +12,7 @@ struct CalendarSheet: View {
 
 	// MARK: State (what it remembers)
 
-	@State private var picked = SampleDays.today
-
-	/// The month on screen. Swiping and the arrows both change it.
-	@State private var month: Date? = SampleDays.months.last
-
-	// MARK: The months
-
-	private let months = SampleDays.months
-
-	private var monthIndex: Int {
-		month.flatMap { months.firstIndex(of: $0) } ?? months.count - 1
-	}
+	@State private var viewModel = CalendarViewModel()
 
 	// MARK: Body (what it shows)
 
@@ -58,7 +47,7 @@ struct CalendarSheet: View {
 			}
 		}
 
-		.sensoryFeedback(.selection, trigger: picked)
+		.sensoryFeedback(.selection, trigger: viewModel.picked)
 
 		// Apple adds the home bar's space, then shrinks the sheet a little so it floats
 		.presentationDetents([.height(626)])
@@ -70,7 +59,7 @@ struct CalendarSheet: View {
 
 	private var monthAndArrows: some View {
 		HStack(spacing: 0) {
-			Text(months[monthIndex], format: .dateTime.month(.wide).year())
+			Text(viewModel.shownMonth, format: .dateTime.month(.wide).year())
 				.font(.system(size: 20, weight: .semibold))
 				.contentTransition(.identity)
 				.accessibilityAddTraits(.isHeader)
@@ -85,10 +74,10 @@ struct CalendarSheet: View {
 
 	private func arrow(_ symbol: String, label: String, by step: Int) -> some View
 	{
-		let isLast = !months.indices.contains(monthIndex + step)
+		let isLast = !viewModel.canMove(by: step)
 
 		return Button {
-			withAnimation(.snappy) { month = months[monthIndex + step] }
+			withAnimation(.snappy) { viewModel.move(by: step) }
 		} label: {
 			Image(systemName: symbol)
 				.font(.system(size: 15, weight: .semibold))
@@ -104,7 +93,7 @@ struct CalendarSheet: View {
 		HStack(spacing: 0) {
 			// Some letters come twice, so every one is known by its place
 			ForEach(
-				Array(SampleDays.calendar.veryShortWeekdaySymbols.enumerated()),
+				Array(viewModel.weekdayLetters.enumerated()),
 				id: \.offset
 			) { _, letter in
 				Text(letter)
@@ -121,8 +110,8 @@ struct CalendarSheet: View {
 	private var pages: some View {
 		ScrollView(.horizontal) {
 			LazyHStack(spacing: 0) {
-				ForEach(months, id: \.self) { month in
-					MonthDays(month: month, picked: $picked)
+				ForEach(viewModel.months, id: \.self) { month in
+					MonthDays(month: month, viewModel: viewModel)
 						.padding(.horizontal, 24)
 						.containerRelativeFrame(.horizontal)
 				}
@@ -132,19 +121,22 @@ struct CalendarSheet: View {
 
 		// Stops at one month at a time
 		.scrollTargetBehavior(.paging)
-		.scrollPosition(id: $month)
+		.scrollPosition(id: $viewModel.month)
 		.scrollIndicators(.hidden)
 		.frame(height: MonthDays.height)
 	}
 
 	private var pickedDay: some View {
-		let log = SampleDays.logs[picked]
+		let log = viewModel.log(on: viewModel.picked)
 
 		return HStack(spacing: 0) {
 			VStack(alignment: .leading, spacing: 0) {
-				Text(picked, format: .dateTime.weekday(.wide).month(.wide).day())
-					.font(.system(size: 17, weight: .semibold))
-					.frame(height: 22)
+				Text(
+					viewModel.picked,
+					format: .dateTime.weekday(.wide).month(.wide).day()
+				)
+				.font(.system(size: 17, weight: .semibold))
+				.frame(height: 22)
 				Text(log.map { "\($0.steps.formatted()) steps" } ?? "Nothing logged")
 					.font(.system(size: 15))
 					.foregroundStyle(Color.softInk)
@@ -170,13 +162,13 @@ struct CalendarSheet: View {
 /// One month of round days. Always six rows, so the button below never moves.
 private struct MonthDays: View {
 	let month: Date
-	@Binding var picked: Date
+	let viewModel: CalendarViewModel
 
 	/// Six rows of 50, with five gaps of 6.
 	static let height: CGFloat = 6 * 50 + 5 * 6
 
 	var body: some View {
-		let days = SampleDays.grid(for: month)
+		let days = viewModel.days(in: month)
 
 		VStack(spacing: 6) {
 			ForEach(0..<6, id: \.self) { week in
@@ -194,13 +186,13 @@ private struct MonthDays: View {
 	}
 
 	private func day(_ date: Date) -> some View {
-		let log = SampleDays.logs[date]
-		let isToday = date == SampleDays.today
-		let isLater = date > SampleDays.today
-		let isPicked = date == picked
+		let log = viewModel.log(on: date)
+		let isToday = viewModel.isToday(date)
+		let isLater = viewModel.isLater(date)
+		let isPicked = date == viewModel.picked
 
 		return Button {
-			picked = date
+			viewModel.picked = date
 		} label: {
 			Text(date, format: .dateTime.day())
 				.font(
@@ -247,63 +239,8 @@ private struct MonthDays: View {
 		.accessibilityLabel(
 			Text(date, format: .dateTime.weekday(.wide).month(.wide).day())
 		)
-		.accessibilityValue(
-			isLater ? "" : (isToday ? "Today, " : "") + SampleDays.meals(log)
-		)
+		.accessibilityValue(viewModel.spoken(date))
 		.accessibilityAddTraits(isPicked ? .isSelected : [])
-	}
-}
-
-// MARK: - Made-up days
-
-/// Made-up days that match the Trends and Steps screens in Figma: 18 meals and 49,609 steps that week.
-private enum SampleDays {
-	struct Log {
-		let meals, steps: Int
-		var word: String { meals == 1 ? "meal" : "meals" }
-	}
-
-	static func meals(_ log: Log?) -> String {
-		log.map { "\($0.meals) \($0.word)" } ?? "Nothing logged"
-	}
-
-	static let calendar: Calendar = {
-		var calendar = Calendar(identifier: .gregorian)
-		calendar.locale = Locale(identifier: "en_US")
-		return calendar
-	}()
-
-	static let today = date(2027, 1, 13)
-
-	/// The past year. There's nothing after this month, because days to come can't be logged.
-	static let months = (0...12).reversed().compactMap {
-		calendar.date(byAdding: .month, value: -$0, to: date(2027, 1, 1))
-	}
-
-	static let logs: [Date: Log] = [
-		date(2027, 1, 7): Log(meals: 2, steps: 7120),
-		date(2027, 1, 8): Log(meals: 3, steps: 6284),
-		date(2027, 1, 9): Log(meals: 3, steps: 9310),
-		date(2027, 1, 10): Log(meals: 2, steps: 5390),
-		date(2027, 1, 11): Log(meals: 4, steps: 7466),
-		date(2027, 1, 12): Log(meals: 3, steps: 7611),
-		today: Log(meals: 1, steps: 6428),
-	]
-
-	/// 42 places, with nothing where the month hasn't started or is already over.
-	static func grid(for month: Date) -> [Date?] {
-		let blanks = calendar.component(.weekday, from: month) - 1
-		let count = calendar.range(of: .day, in: .month, for: month)?.count ?? 30
-
-		return (0..<42).map { place in
-			(blanks..<blanks + count).contains(place)
-				? calendar.date(byAdding: .day, value: place - blanks, to: month) : nil
-		}
-	}
-
-	private static func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
-		calendar.date(from: DateComponents(year: year, month: month, day: day))
-			?? .distantPast
 	}
 }
 

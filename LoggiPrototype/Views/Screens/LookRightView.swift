@@ -17,27 +17,7 @@ struct LookRightView: View {
 
 	@Environment(\.meal) private var meal
 
-	@State private var latteSize = "Large"
-	@State private var items = MealItem.sample
-
-	@State private var opened: MealItem?
-	@State private var isAdding = false
-
-	// MARK: Worked out from the items
-
-	private var total: Int { items.reduce(0) { $0 + $1.calories } }
-
-	/// Like "Eggs, toast and oat latte".
-	private var foods: String {
-		let names = items.map(\.name)
-
-		return
-			(names.prefix(1)
-			+ names.dropFirst().map { $0.prefix(1).lowercased() + $0.dropFirst() })
-			.formatted(.list(type: .and))
-	}
-
-	private var isEstimating: Bool { items.contains(where: \.isEstimating) }
+	@State private var viewModel = LookRightViewModel()
 
 	// MARK: Body (what it shows)
 
@@ -45,15 +25,20 @@ struct LookRightView: View {
 		SheetPage(title: "Look right?") {
 			VStack(alignment: .leading, spacing: 16) {
 				MealAndTime()
-				EstimateCard(food: food, total: total, wait: 0, way: way) {
-					enterTotal(total, foods)
+				EstimateCard(
+					food: food,
+					total: viewModel.total,
+					wait: 0,
+					way: way
+				) {
+					enterTotal(viewModel.total, viewModel.foods)
 				}
 				itemList
-				if items.contains(where: { $0.name == "Oat latte" }) { latteQuestion }
+				if viewModel.hasLatte { latteQuestion }
 			}
 			.padding(.horizontal, 24)
 		} actions: {
-			let canSave = !isEstimating && !items.isEmpty
+			let canSave = viewModel.canSave
 
 			WideButton(color: canSave ? .brandLime : .quiet, action: save) {
 				Text("Save \(meal.wrappedValue.rawValue)")
@@ -63,54 +48,11 @@ struct LookRightView: View {
 		}
 
 		// Edit item and Add item
-		.sheet(item: $opened) { item in
-			ItemSheet(item: item, isNew: false, save: keep)
+		.sheet(item: $viewModel.opened) { item in
+			ItemSheet(item: item, isNew: false, save: viewModel.keep)
 		}
-		.sheet(isPresented: $isAdding) {
-			ItemSheet(item: .new, isNew: true, save: keep)
-		}
-	}
-
-	// MARK: Actions (what happens)
-
-	/// Takes the item off the list. It's gone right away, then the rest slides up.
-	private func remove(_ item: MealItem) {
-		withAnimation(.smooth(duration: 0.3)) {
-			items.removeAll { $0.id == item.id }
-		}
-	}
-
-	/// Puts the item in the list, or takes it off when its count is 0.
-	/// Without calories, or with a new name, it gets a pretend estimate first.
-	private func keep(_ changed: MealItem) {
-		if changed.count == 0 { return remove(changed) }
-
-		var item = changed
-		let index = items.firstIndex { $0.id == item.id }
-		let before = index.map { items[$0] }
-
-		// A new name needs a new estimate, unless the calories changed too
-		let isRenamed =
-			before.map {
-				$0.name != item.name && $0.caloriesEach == item.caloriesEach
-			} ?? false
-		item.isEstimating = item.caloriesEach == nil || isRenamed
-
-		withAnimation(.smooth) {
-			if let index { items[index] = item } else { items.append(item) }
-		}
-
-		// Pretends to estimate for two seconds
-		guard item.isEstimating else { return }
-		Task {
-			try? await Task.sleep(for: .seconds(2))
-			guard let index = items.firstIndex(where: { $0.id == item.id }) else {
-				return
-			}
-
-			// Always the same, nothing is really estimated
-			items[index].caloriesEach = 150
-			items[index].isEstimating = false
+		.sheet(isPresented: $viewModel.isAdding) {
+			ItemSheet(item: .new, isNew: true, save: viewModel.keep)
 		}
 	}
 
@@ -118,18 +60,20 @@ struct LookRightView: View {
 
 	private var itemList: some View {
 		VStack(spacing: 0) {
-			ForEach($items) { $item in
+			ForEach($viewModel.items) { $item in
 				MealItemRow(
 					item: $item,
-					open: { opened = item },
-					remove: { remove(item) }
+					open: { viewModel.opened = item },
+					remove: { viewModel.remove(item) }
 				)
-				.overlay(alignment: .top) { if item.id != items.first?.id { divider } }
+				.overlay(alignment: .top) {
+					if item.id != viewModel.items.first?.id { divider }
+				}
 				.transition(.asymmetric(insertion: .opacity, removal: .identity))
 			}
 
 			Button {
-				isAdding = true
+				viewModel.isAdding = true
 			} label: {
 				HStack(spacing: 12) {
 					Image(systemName: "plus")
@@ -143,7 +87,7 @@ struct LookRightView: View {
 				.frame(height: 52)
 				.contentShape(.rect)
 			}
-			.overlay(alignment: .top) { if !items.isEmpty { divider } }
+			.overlay(alignment: .top) { if !viewModel.items.isEmpty { divider } }
 		}
 		.background(Color.surface, in: .rect(cornerRadius: 26, style: .circular))
 	}
@@ -165,80 +109,12 @@ struct LookRightView: View {
 			Segments(
 				title: "How big was the latte?",
 				choices: ["Small", "Medium", "Large"],
-				picked: $latteSize
+				picked: $viewModel.latteSize
 			)
 		}
 		.padding(14)
 		.background(Color.surface, in: .rect(cornerRadius: 28, style: .circular))
 	}
-}
-
-// MARK: - MealItem
-
-struct MealItem: Identifiable, Equatable {
-	let id = UUID()
-
-	var name: String
-	var emoji: String
-	var tile: Color
-	var caloriesEach: Int?
-	var count: Int
-	var isEstimating = false
-
-	var calories: Int { isEstimating ? 0 : (caloriesEach ?? 0) * count }
-
-	var detail: String {
-		count > 1
-			? "\(calories) kcal, \(caloriesEach ?? 0) each" : "\(calories) kcal"
-	}
-
-	// MARK: Made-up items
-
-	static let typed = "Two eggs on toast and an oat latte with whipped cream"
-
-	static let sample = [
-		MealItem(
-			name: "Eggs",
-			emoji: "🥚",
-			tile: .tileBlue,
-			caloriesEach: 75,
-			count: 2
-		),
-		MealItem(
-			name: "Toast",
-			emoji: "🍞",
-			tile: .brandLilac,
-			caloriesEach: 90,
-			count: 2
-		),
-		MealItem(
-			name: "Oat latte",
-			emoji: "☕️",
-			tile: .tileLime,
-			caloriesEach: 190,
-			count: 1
-		),
-		MealItem(
-			name: "Whipped cream",
-			emoji: "🍦",
-			tile: .quiet,
-			caloriesEach: 80,
-			count: 1
-		),
-	]
-
-	/// What Add item starts with, like in Figma.
-	static var new: MealItem {
-		MealItem(name: "Pancakes", emoji: "🥞", tile: .tilePeach, count: 1)
-	}
-
-	// MARK: Colors
-
-	/// The colors to pick from.
-	static let tiles: [(name: String, color: Color)] = [
-		("Pink", .brandPink), ("Lilac", .brandLilac), ("Peach", .tilePeach),
-		("Lime", .tileLime), ("Sky", .tileBlue),
-	]
 }
 
 // MARK: - MealItemRow

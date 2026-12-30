@@ -1,25 +1,10 @@
 import SwiftUI
 
-/// The foods that have a drawing. Each one has a folder in Assets with the whole drawing
-/// ("broth/whole") and its separate parts ("broth/egg").
-enum Food: String, CaseIterable, Identifiable {
-	case broth, friedEgg, pancakes, taco, drink, fruit
-
-	var id: String { rawValue }
-
+/// How every food looks on screen. What it is comes from the model, Food.
+extension Food {
 	// MARK: On Today
 
-	var name: String {
-		switch self {
-		case .broth: "Broth"
-		case .friedEgg: "Fried egg"
-		case .pancakes: "Pancakes"
-		case .taco: "Taco"
-		case .drink: "Drink"
-		case .fruit: "Fruit"
-		}
-	}
-
+	/// The color behind it.
 	var tile: Color {
 		switch self {
 		case .broth: .brandPink

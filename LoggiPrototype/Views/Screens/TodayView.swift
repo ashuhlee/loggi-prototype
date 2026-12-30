@@ -7,32 +7,20 @@ import SwiftUI
 struct TodayView: View {
 	// MARK: State (what it remembers)
 
-	@State private var logging: MealToLog?
-
-	@State private var way = Way.typeIt.rawValue
-	@State private var meal = Meal.breakfast
-
-	/// Makes every photo take 6 seconds longer, to see the egg loader.
-	@State private var hasSlowPhotos = false
-
-	@State private var needsConnection = false
-	/// The food that was tapped, for "Type it instead".
-	@State private var tapped = Food.broth
-
-	private let offline = "Offline"
+	@State private var viewModel = TodayViewModel()
 
 	// MARK: Body (what it shows)
 
 	var body: some View {
 		today
 			.background(.white)
-			.sheet(item: $logging) { meal in
+			.sheet(item: $viewModel.logging) { meal in
 				LogMealSheet(
 					way: meal.way,
 					food: meal.food,
 					extraWait: meal.extraWait
 				) {
-					logging = nil
+					viewModel.closeSheet()
 				}
 			}
 
@@ -41,32 +29,14 @@ struct TodayView: View {
 				"Photos need a connection",
 				icon: .camera,
 				button: "Type it instead",
-				isPresented: $needsConnection,
-				action: { logging = MealToLog(way: .typeIt, food: tapped) }
+				isPresented: $viewModel.needsConnection,
+				action: viewModel.typeInstead
 			) {
 				Text("Type or say your meal instead,\nand add calories later.")
 			}
 
 			// Every page in the sheet can read and change the meal
-			.environment(\.meal, $meal)
-	}
-
-	// MARK: Actions (what happens)
-
-	private func open(_ food: Food) {
-		meal = .breakfast
-		tapped = food
-
-		if way == offline {
-			needsConnection = true
-			return
-		}
-
-		logging = MealToLog(
-			way: Way(rawValue: way) ?? .typeIt,
-			food: food,
-			extraWait: hasSlowPhotos ? 6 : 0
-		)
+			.environment(\.meal, $viewModel.meal)
 	}
 
 	// MARK: Pieces of the body
@@ -91,12 +61,12 @@ struct TodayView: View {
 				// The switch
 				Segments(
 					title: "How to log it",
-					choices: Way.allCases.map(\.rawValue) + [offline],
-					picked: $way
+					choices: viewModel.ways,
+					picked: $viewModel.way
 				)
 				.padding(.top, 22)
 
-				if way == Way.snapIt.rawValue { slowPhotos.padding(.top, 12) }
+				if viewModel.showsSlowPhotos { slowPhotos.padding(.top, 12) }
 
 				// The foods
 				foods.padding(.top, 16)
@@ -113,7 +83,7 @@ struct TodayView: View {
 	}
 
 	private var slowPhotos: some View {
-		Toggle("Slow photos", isOn: $hasSlowPhotos)
+		Toggle("Slow photos", isOn: $viewModel.hasSlowPhotos)
 			.font(.system(size: 16, weight: .semibold))
 			.tint(.link)
 			.padding(.horizontal, 16)
@@ -141,7 +111,7 @@ struct TodayView: View {
 		) {
 			ForEach(Food.allCases) { food in
 				Button {
-					open(food)
+					viewModel.open(food)
 				} label: {
 					VStack(spacing: 4) {
 						Image("\(food.rawValue)/whole")
@@ -157,16 +127,6 @@ struct TodayView: View {
 			}
 		}
 	}
-}
-
-// MARK: - MealToLog
-
-/// What the sheet opens with.
-private struct MealToLog: Identifiable {
-	let id = UUID()
-	let way: Way
-	let food: Food
-	var extraWait = 0.0
 }
 
 // MARK: - Preview

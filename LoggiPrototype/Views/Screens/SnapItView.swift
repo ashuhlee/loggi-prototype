@@ -1,40 +1,5 @@
 import SwiftUI
 
-// MARK: - Plate
-
-/// The photo being logged, and what people add about it. There's no photo while it's still loading.
-@Observable final class Plate {
-	private(set) var photo: UIImage?
-
-	/// True when the estimate couldn't tell what's in the photo.
-	var isUnclear = false
-	var extras: Set<String> = []
-	var note = ""
-	
-	/// The last photo, in case the new one can't be read.
-	private var previous: UIImage?
-
-	func startOver() {
-		photo = nil
-		previous = nil
-		isUnclear = false
-		extras = []
-		note = ""
-	}
-
-	/// Takes the photo away while a new one loads. Keeps what was added, since it's most likely the same plate.
-	func makeRoom() {
-		previous = photo ?? previous
-		photo = nil
-		isUnclear = false
-	}
-
-	func show(_ new: UIImage?) {
-		photo = new ?? previous
-		previous = nil
-	}
-}
-
 // MARK: - Adding a photo
 
 /// The ways to add a photo.
@@ -110,29 +75,32 @@ struct SnapItStartView: View {
 struct SnapItPhotoView: View {
 	// MARK: Passed in
 
-	@Bindable var plate: Plate
 	let sources: PhotoSources
 	let typeInstead: () -> Void
 
-	/// Called when the pretend estimate is ready.
+	/// Called when the estimate is ready.
 	let estimated: () -> Void
-
-	// MARK: Timing
-
-	/// How long the pretend estimate takes, in seconds.
-	private let estimateTime = 1.2
-	/// Quick photos come in without a loader, or it would only flash.
-	private let loaderDelay = 0.5
-
-	private let hiddenThings = ["Butter", "Oil", "Dressing", "Sugar", "Cheese"]
 
 	// MARK: State (what it remembers)
 
-	@State private var estimating = false
-	/// True once a photo takes long enough to need the loader, like one that's still in iCloud.
-	@State private var isSlow = false
-
+	@State private var viewModel: SnapItViewModel
 	@FocusState private var isTyping: Bool
+
+	private var plate: Plate { viewModel.plate }
+
+	// MARK: Setup
+
+	init(
+		plate: Plate,
+		sources: PhotoSources,
+		typeInstead: @escaping () -> Void,
+		estimated: @escaping () -> Void
+	) {
+		self.sources = sources
+		self.typeInstead = typeInstead
+		self.estimated = estimated
+		_viewModel = State(initialValue: SnapItViewModel(plate: plate))
+	}
 
 	// MARK: Body (what it shows)
 
@@ -162,7 +130,7 @@ struct SnapItPhotoView: View {
 				}
 			}
 			.padding(.horizontal, 24)
-			.allowsHitTesting(!estimating)
+			.allowsHitTesting(!viewModel.isEstimating)
 		} actions: {
 			Group {
 				if plate.isUnclear {
@@ -178,16 +146,13 @@ struct SnapItPhotoView: View {
 			.transition(.identity)  // Buttons just change
 		}
 
-		// The pretend estimate, once the button is tapped
-		.task(id: estimating) { await estimate() }
+		// Estimates once the button is tapped
+		.task(id: viewModel.isEstimating) {
+			await viewModel.estimate(then: estimated)
+		}
 
 		// Shows the loader, but only for photos that take long
-		.task(id: plate.photo == nil) {
-			isSlow = false
-			guard plate.photo == nil else { return }
-			try? await Task.sleep(for: .seconds(loaderDelay))
-			if !Task.isCancelled { isSlow = true }
-		}
+		.task(id: plate.photo == nil) { await viewModel.watchForSlowPhoto() }
 	}
 
 	// MARK: The photo
@@ -220,9 +185,12 @@ struct SnapItPhotoView: View {
 
 						// Gone right away, then the new one fades in
 						.transition(.asymmetric(insertion: .opacity, removal: .identity))
-				} else if isSlow {
-					EggLoader(text: "Getting your photo…", textDelay: 3 - loaderDelay)
-						.transition(.identity)  // Gone before the photo fades in
+				} else if viewModel.isSlow {
+					EggLoader(
+						text: "Getting your photo…",
+						textDelay: 3 - viewModel.loaderDelay
+					)
+					.transition(.identity)  // Gone before the photo fades in
 				}
 			}
 
@@ -264,13 +232,13 @@ struct SnapItPhotoView: View {
 
 			// Things to pick
 			WrappingRow(spacing: 8) {
-				ForEach(hiddenThings, id: \.self) { chip($0) }
+				ForEach(viewModel.hiddenThings, id: \.self) { chip($0) }
 			}
 
 			// A note
 			TextField(
 				"Note",
-				text: $plate.note,
+				text: $viewModel.note,
 				prompt: Text("Or add a note").foregroundStyle(Color.softInk)
 			)
 			.font(.system(size: 17))
@@ -288,14 +256,10 @@ struct SnapItPhotoView: View {
 	}
 
 	private func chip(_ name: String) -> some View {
-		let isPicked = plate.extras.contains(name)
+		let isPicked = viewModel.isPicked(name)
 
 		return Button {
-			if isPicked {
-				plate.extras.remove(name)
-			} else {
-				plate.extras.insert(name)
-			}
+			viewModel.toggle(name)
 		} label: {
 			Text(name)
 				.font(.system(size: 16, weight: .semibold))
@@ -310,13 +274,15 @@ struct SnapItPhotoView: View {
 	// MARK: Estimating
 
 	private var estimateButton: some View {
-		WideButton(color: estimating || isSlow ? .quiet : .brandLime) {
-			estimating = true
+		let isWaiting = viewModel.isEstimating || viewModel.isSlow
+
+		return WideButton(color: isWaiting ? .quiet : .brandLime) {
+			viewModel.startEstimate()
 			// A moment later, or the button doesn't move along with the keyboard
 			Task { isTyping = false }
 		} label: {
 			HStack(spacing: 6) {
-				if estimating {
+				if viewModel.isEstimating {
 					ProgressView()
 					Text("Estimating…").foregroundStyle(Color.softInk)
 				} else {
@@ -324,33 +290,9 @@ struct SnapItPhotoView: View {
 					Text("Estimate this plate")
 				}
 			}
-			.foregroundStyle(isSlow ? Color.softInk : .ink)
+			.foregroundStyle(viewModel.isSlow ? Color.softInk : .ink)
 		}
-		.allowsHitTesting(!estimating && plate.photo != nil)
-	}
-
-	private func estimate() async {
-		guard estimating, let photo = plate.photo else { return }
-
-		// Looks for food while the pretend estimate runs
-		async let hasFood = photo.hasFood()
-		try? await Task.sleep(for: .seconds(estimateTime))
-		let isUnclear = await !hasFood
-		guard !Task.isCancelled else { return }
-
-		if isUnclear {
-			withAnimation(.smooth(duration: 0.35)) {
-				plate.isUnclear = true
-				estimating = false
-			}
-			return
-		}
-
-		estimated()
-
-		// Once it's out of view, get the button ready for anyone who comes back.
-		try? await Task.sleep(for: .seconds(1.2))
-		estimating = false
+		.allowsHitTesting(viewModel.canEstimate)
 	}
 }
 

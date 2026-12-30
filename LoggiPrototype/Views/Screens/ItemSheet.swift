@@ -9,20 +9,18 @@ import SwiftUI
 struct ItemSheet: View {
 	// MARK: Passed in
 
-	let isNew: Bool
 	let save: (MealItem) -> Void
 
 	// MARK: State (what it remembers)
 
 	private enum Field { case name, calories, search }
 
-	@State private var item: MealItem
+	@State private var viewModel: ItemViewModel
 
 	@State private var isPicking = false
 	@State private var size: PresentationDetent
 	@State private var sizes: Set<PresentationDetent>
 
-	@State private var search = ""
 	@FocusState private var field: Field?
 
 	@Environment(\.dismiss) private var dismiss
@@ -36,9 +34,8 @@ struct ItemSheet: View {
 
 	/// State that starts with something passed in has to be set here.
 	init(item: MealItem, isNew: Bool, save: @escaping (MealItem) -> Void) {
-		self.isNew = isNew
 		self.save = save
-		_item = State(initialValue: item)
+		_viewModel = State(initialValue: ItemViewModel(item: item, isNew: isNew))
 		_size = State(initialValue: small)
 		_sizes = State(initialValue: [small])
 	}
@@ -66,7 +63,7 @@ struct ItemSheet: View {
 		}
 
 		// A small tap you can feel when the emoji changes
-		.sensoryFeedback(.selection, trigger: item.emoji)
+		.sensoryFeedback(.selection, trigger: viewModel.item.emoji)
 
 		// The sheet itself
 		.presentationDetents(sizes, selection: $size)
@@ -102,7 +99,7 @@ struct ItemSheet: View {
 		}
 
 		ToolbarItem(placement: .principal) {
-			Text(isPicking ? "Choose emoji" : isNew ? "Add item" : "Edit item")
+			Text(isPicking ? "Choose emoji" : viewModel.title)
 				.font(.system(size: 17, weight: .semibold))
 				.foregroundStyle(Color.barInk)
 				.contentTransition(.identity)
@@ -112,12 +109,12 @@ struct ItemSheet: View {
 
 		ToolbarItem(placement: .topBarTrailing) {
 			BarButton(title: "Save", icon: .checkIcon) {
-				save(item)
+				save(viewModel.item)
 				dismiss()
 			}
 			.buttonStyle(.glassProminent)
 			.tint(.brandNavy)
-			.disabled(item.name.isEmpty)
+			.disabled(!viewModel.canSave)
 		}
 	}
 
@@ -132,7 +129,7 @@ struct ItemSheet: View {
 
 	private func showFields() {
 		field = nil
-		search = ""
+		viewModel.search = ""
 		withAnimation(.smooth(duration: 0.35)) { isPicking = false }
 		size = small
 	}
@@ -142,10 +139,10 @@ struct ItemSheet: View {
 	private var tile: some View {
 		Button(action: showEmojis) {
 			VStack(spacing: 0) {
-				Text(item.emoji)
+				Text(viewModel.item.emoji)
 					.font(.system(size: 59))
 					// A new id makes this a new view, so the emoji can pop in
-					.id(item.emoji)
+					.id(viewModel.item.emoji)
 					.transition(
 						.asymmetric(
 							insertion: .scale(scale: 0.6).combined(with: .opacity),
@@ -154,7 +151,10 @@ struct ItemSheet: View {
 					)
 
 					.frame(width: 104, height: 104)
-					.background(item.tile, in: .rect(cornerRadius: 34, style: .circular))
+					.background(
+						viewModel.item.tile,
+						in: .rect(cornerRadius: 34, style: .circular)
+					)
 
 				if !isPicking {
 					Text("Change emoji")
@@ -172,7 +172,7 @@ struct ItemSheet: View {
 		// What VoiceOver says
 		.accessibilityElement(children: .ignore)
 		.accessibilityLabel(isPicking ? "Emoji" : "Change emoji")
-		.accessibilityValue(item.emoji)
+		.accessibilityValue(viewModel.item.emoji)
 		.accessibilityAddTraits(isPicking ? [] : .isButton)
 	}
 
@@ -180,14 +180,14 @@ struct ItemSheet: View {
 		HStack(spacing: 16) {
 			ForEach(MealItem.tiles, id: \.name) { name, color in
 				Button {
-					item.tile = color
+					viewModel.item.tile = color
 				} label: {
 					Circle()
 						.fill(color)
 						.frame(width: 40, height: 40)
 						.frame(width: 52, height: 52)
 						.overlay {
-							if item.tile == color {
+							if viewModel.item.tile == color {
 								Circle()
 									.strokeBorder(Color.ink, lineWidth: 2.5)
 									.transition(.identity)
@@ -196,7 +196,7 @@ struct ItemSheet: View {
 						.contentShape(.circle)
 				}
 				.accessibilityLabel(name)
-				.accessibilityAddTraits(item.tile == color ? .isSelected : [])
+				.accessibilityAddTraits(viewModel.item.tile == color ? .isSelected : [])
 			}
 		}
 		.padding(.top, 4)
@@ -209,9 +209,13 @@ struct ItemSheet: View {
 			VStack(spacing: 0) {
 				VStack(spacing: 0) {
 					row("Name", opens: .name) {
-						TextField("Name", text: $item.name, prompt: hint("What is it?"))
-							.focused($field, equals: .name)
-							.submitLabel(.done)
+						TextField(
+							"Name",
+							text: $viewModel.item.name,
+							prompt: hint("What is it?")
+						)
+						.focused($field, equals: .name)
+						.submitLabel(.done)
 					}
 					line
 
@@ -219,24 +223,24 @@ struct ItemSheet: View {
 						HStack(spacing: 4) {
 							TextField(
 								"Calories each",
-								value: $item.caloriesEach,
+								value: $viewModel.item.caloriesEach,
 								format: .number,
 								prompt: hint("Optional")
 							)
 							.focused($field, equals: .calories)
 							.keyboardType(.numberPad)
-							if item.caloriesEach != nil { Text("kcal") }
+							if viewModel.item.caloriesEach != nil { Text("kcal") }
 						}
 					}
 					line
 
 					row("How many") {
 						HStack(spacing: 12) {
-							Text("\(item.count)")
+							Text("\(viewModel.item.count)")
 							CountStepper(
-								count: $item.count,
-								name: item.name,
-								lowest: isNew ? 1 : 0
+								count: $viewModel.item.count,
+								name: viewModel.item.name,
+								lowest: viewModel.lowestCount
 							)
 						}
 					}
@@ -244,7 +248,7 @@ struct ItemSheet: View {
 				.padding(.horizontal, 16)
 				.background(.white, in: .rect(cornerRadius: 26, style: .circular))
 
-				Text(note)
+				Text(viewModel.note)
 					.font(.system(size: 13))
 					.foregroundStyle(Color.softInk)
 					.frame(height: 18)
@@ -255,13 +259,6 @@ struct ItemSheet: View {
 		}
 		.scrollBounceBehavior(.basedOnSize)
 		.scrollDismissesKeyboard(.immediately)
-	}
-
-	private var note: String {
-		if item.count == 0 { return "Saving will remove this item." }
-		return isNew
-			? "Leave calories blank and we’ll estimate them."
-			: "Change the name and we’ll estimate it again."
 	}
 
 	private func row(
@@ -299,7 +296,7 @@ struct ItemSheet: View {
 
 			ScrollView {
 				VStack(alignment: .leading, spacing: 16) {
-					if search.isEmpty {
+					if viewModel.search.isEmpty {
 						ForEach(FoodEmoji.groups) { group in
 							VStack(alignment: .leading, spacing: 4) {
 								Text(group.name)
@@ -309,14 +306,14 @@ struct ItemSheet: View {
 								grid(group.emojis)
 							}
 						}
-					} else if matches.isEmpty {
-						Text("No emojis for “\(search)”")
+					} else if viewModel.matches.isEmpty {
+						Text("No emojis for “\(viewModel.search)”")
 							.font(.system(size: 15))
 							.foregroundStyle(Color.softInk)
 							.frame(maxWidth: .infinity)
 							.padding(.top, 24)
 					} else {
-						grid(matches)
+						grid(viewModel.matches)
 					}
 				}
 				.padding(.horizontal, 24)
@@ -327,21 +324,25 @@ struct ItemSheet: View {
 		}
 	}
 
-	private var matches: [FoodEmoji] { FoodEmoji.matching(search) }
-
 	private var searchField: some View {
 		HStack(spacing: 8) {
 			Image(systemName: "magnifyingglass").foregroundStyle(Color.softInk)
-			TextField("Search emojis", text: $search, prompt: hint("Search emojis"))
-				.textInputAutocapitalization(.never)
-				.focused($field, equals: .search)
-				.submitLabel(.search)
-				.autocorrectionDisabled()
+			TextField(
+				"Search emojis",
+				text: $viewModel.search,
+				prompt: hint("Search emojis")
+			)
+			.textInputAutocapitalization(.never)
+			.focused($field, equals: .search)
+			.submitLabel(.search)
+			.autocorrectionDisabled()
 
-			if !search.isEmpty {
-				Button("Clear search", systemImage: "xmark.circle.fill") { search = "" }
-					.labelStyle(.iconOnly)
-					.foregroundStyle(Color.softInk)
+			if !viewModel.search.isEmpty {
+				Button("Clear search", systemImage: "xmark.circle.fill") {
+					viewModel.search = ""
+				}
+				.labelStyle(.iconOnly)
+				.foregroundStyle(Color.softInk)
 			}
 		}
 		.font(.system(size: 17, weight: .medium))
@@ -360,7 +361,7 @@ struct ItemSheet: View {
 			ForEach(emojis) { food in
 				Button {
 					withAnimation(.spring(duration: 0.35, bounce: 0.4)) {
-						item.emoji = food.emoji
+						viewModel.item.emoji = food.emoji
 					}
 				} label: {
 					Text(food.emoji)
@@ -368,7 +369,7 @@ struct ItemSheet: View {
 						.frame(maxWidth: .infinity)
 						.frame(height: 52)
 						.background {
-							if item.emoji == food.emoji {
+							if viewModel.item.emoji == food.emoji {
 								RoundedRectangle(cornerRadius: 16)
 									.fill(Color.picked)
 									.frame(width: 48, height: 48)
@@ -378,7 +379,9 @@ struct ItemSheet: View {
 						.contentShape(.rect)
 				}
 
-				.accessibilityAddTraits(item.emoji == food.emoji ? .isSelected : [])
+				.accessibilityAddTraits(
+					viewModel.item.emoji == food.emoji ? .isSelected : []
+				)
 			}
 		}
 	}

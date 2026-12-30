@@ -12,28 +12,18 @@ struct EnterTotalView: View {
 
 	private enum Field { case calories, words }
 
-	/// Only digits. Empty means no calories.
-	@State private var calories: String
-	/// Until the number is changed.
-	@State private var isEstimate = true
-
-	@State private var words: String
-
+	@State private var viewModel: EnterTotalViewModel
 	@FocusState private var field: Field?
 
 	@Environment(\.meal) private var meal
 
 	// MARK: Setup
 
-	/// Starts with the estimate, so there's something to correct.
 	init(total: Int, words: String, save: @escaping () -> Void) {
 		self.save = save
-		_calories = State(initialValue: total > 0 ? "\(total)" : "")
-		_words = State(initialValue: words)
-	}
-
-	private var hasWords: Bool {
-		!words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+		_viewModel = State(
+			initialValue: EnterTotalViewModel(total: total, words: words)
+		)
 	}
 
 	// MARK: Body (what it shows)
@@ -45,7 +35,7 @@ struct EnterTotalView: View {
 				caloriesBox
 				TextField(
 					"What did you eat?",
-					text: $words,
+					text: $viewModel.words,
 					prompt: Text("What did you eat?").foregroundStyle(Color.softInk),
 					axis: .vertical
 				)
@@ -60,17 +50,15 @@ struct EnterTotalView: View {
 
 	// MARK: Pieces of the body
 
-	@ViewBuilder private var saveButton: some View {
-		let isEmpty = calories.isEmpty && !hasWords
-
-		WideButton(color: calories.isEmpty ? .quiet : .brandLime, action: save) {
-			Text(
-				calories.isEmpty && hasWords
-					? "Save without calories" : "Save \(meal.wrappedValue.rawValue)"
-			)
-			.foregroundStyle(isEmpty ? Color.softInk : .ink)
+	private var saveButton: some View {
+		WideButton(
+			color: viewModel.hasCalories ? .brandLime : .quiet,
+			action: save
+		) {
+			Text(viewModel.saveTitle(for: meal.wrappedValue))
+				.foregroundStyle(viewModel.canSave ? Color.ink : .softInk)
 		}
-		.disabled(isEmpty)
+		.disabled(!viewModel.canSave)
 	}
 
 	private var caloriesBox: some View {
@@ -82,7 +70,7 @@ struct EnterTotalView: View {
 			HStack(alignment: .firstTextBaseline, spacing: 5) {
 				TextField(
 					"Calories",
-					text: $calories,
+					text: $viewModel.calories,
 					prompt: Text("0").foregroundStyle(Color.softInk)
 				)
 				.focused($field, equals: .calories)
@@ -115,33 +103,7 @@ struct EnterTotalView: View {
 		// A tap anywhere on it starts typing
 		.contentShape(.rect)
 		.onTapGesture { field = .calories }
-		.onChange(of: calories, tidy)
-	}
-
-	// MARK: Actions (what happens)
-
-	/// Keeps up to four digits, without zeros in front. Pasted words don't get in.
-	/// The first number typed replaces the estimate, so nobody has to delete it first.
-	private func tidy(from old: String, to new: String) {
-		var typed = new[...]
-
-		// Only what was just typed, not the estimate that was there
-		if isEstimate, new.count > old.count {
-			if new.hasPrefix(old) {
-				typed = new.dropFirst(old.count)
-			} else if new.hasSuffix(old) {
-				typed = new.dropLast(old.count)
-			}
-		}
-
-		isEstimate = false
-
-		// Leaves out letters, and zeros in front
-		let digits = String(
-			typed.filter { $0.isASCII && $0.isNumber }.drop { $0 == "0" }.prefix(4)
-		)
-
-		if digits != new { calories = digits }
+		.onChange(of: viewModel.calories, viewModel.tidy)
 	}
 }
 
