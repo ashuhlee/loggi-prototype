@@ -15,6 +15,11 @@ struct LookRightView: View {
     @State private var isAdding = false
 
     private var total: Int { items.reduce(0) { $0 + $1.calories } }
+    /// Like "Eggs, toast and oat latte".
+    private var foods: String {
+        let names = items.map(\.name)
+        return (names.prefix(1) + names.dropFirst().map { $0.prefix(1).lowercased() + $0.dropFirst() }).formatted(.list(type: .and))
+    }
     private var isEstimating: Bool { items.contains(where: \.isEstimating) }
 
     var body: some View {
@@ -22,7 +27,7 @@ struct LookRightView: View {
             VStack(alignment: .leading, spacing: 16) {
                 MealAndTime()
                 EstimateCard(food: food, total: total, wait: 0, way: way) {
-                    enterTotal(total, items.map(\.name).formatted(.list(type: .and)))
+                    enterTotal(total, foods)
                 }
                 itemList
                 if items.contains(where: { $0.name == "Oat latte" }) { latteQuestion }

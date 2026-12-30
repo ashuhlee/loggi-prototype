@@ -10,6 +10,8 @@ struct EnterTotalView: View {
 
     /// Only digits. Empty means no calories.
     @State private var calories: String
+    /// Until the number is changed.
+    @State private var isEstimate = true
     @State private var words: String
     @FocusState private var field: Field?
     @Environment(\.meal) private var meal
@@ -77,20 +79,19 @@ struct EnterTotalView: View {
         }
         .contentShape(.rect)
         .onTapGesture { field = .calories }
-        .onChange(of: calories) { tidy() }
-        .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { selectNumber($0) }
+        .onChange(of: calories, tidy)
     }
 
     /// Keeps up to four digits, without zeros in front. Pasted words don't get in.
-    private func tidy() {
-        let digits = calories.filter { $0.isASCII && $0.isNumber }.drop { $0 == "0" }.prefix(4)
-        if digits != calories[...] { calories = String(digits) }
-    }
-
-    /// Selects the whole number, so typing replaces it.
-    private func selectNumber(_ note: Notification) {
-        guard let box = note.object as? UITextField else { return }
-        Task { box.selectedTextRange = box.textRange(from: box.beginningOfDocument, to: box.endOfDocument) }
+    /// The first number typed replaces the estimate, so nobody has to delete it first.
+    private func tidy(from old: String, to new: String) {
+        var typed = new[...]
+        if isEstimate, new.count > old.count {
+            if new.hasPrefix(old) { typed = new.dropFirst(old.count) } else if new.hasSuffix(old) { typed = new.dropLast(old.count) }
+        }
+        isEstimate = false
+        let digits = String(typed.filter { $0.isASCII && $0.isNumber }.drop { $0 == "0" }.prefix(4))
+        if digits != new { calories = digits }
     }
 }
 
