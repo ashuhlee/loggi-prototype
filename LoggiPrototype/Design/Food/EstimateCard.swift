@@ -39,7 +39,9 @@ struct EstimateCard: View {
 					.font(.custom("Lokeya", size: 20))
 			}
 			.frame(height: 51)
-			.animation(nil, value: total)  // The number just changes
+			
+			.contentTransition(.numericText(value: Double(total)))
+			.animation(.snappy, value: total)
 		}
 		.foregroundStyle(Color.ink)
 		.padding(.leading, 20)
