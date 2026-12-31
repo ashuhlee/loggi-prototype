@@ -9,12 +9,13 @@ import SwiftUI
 	}
 
 	/// Waits for the estimate, then opens the next page.
-	func estimate(then showResult: () -> Void) async {
+	func estimate(_ words: String, then showResult: ([MealItem]) -> Void) async {
 		guard isEstimating else { return }
-		await Estimator.readWords()
+		let found = (try? await Estimator.foods(in: words)) ?? []
 		guard !Task.isCancelled else { return }
-
-		showResult()
+		
+		let items = found.isEmpty ? MealItem.sample : found.map { MealItem($0) }
+		showResult(items)
 
 		// Once it's out of view, get the button ready for anyone who comes back.
 		try? await Task.sleep(for: .seconds(1.2))

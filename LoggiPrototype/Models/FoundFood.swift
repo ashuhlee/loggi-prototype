@@ -1,7 +1,10 @@
 import FoundationModels
 
 @Generable struct FoundFood {
+	@Guide(description: "Name with a capital first letter, like Oat latte")
 	var name: String
+	
+	@Guide(description: "One emoji that fits")
 	var emoji: String
 
 	@Guide(description: "How many there are, like 2 for two eggs")

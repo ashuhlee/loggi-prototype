@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - LookRightView
 
-/// "Look right?", the last step of every way of logging. Measured from the Figma screen "Review".
+/// The last step of every way of logging
 struct LookRightView: View {
 	// MARK: Passed in
 

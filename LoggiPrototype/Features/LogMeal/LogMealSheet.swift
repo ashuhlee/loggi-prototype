@@ -74,6 +74,8 @@ struct LogMealSheet: View {
 		switch way {
 		case .typeIt:
 			TypeItView(typed: $viewModel.typed, close: close) {
+				items in
+				viewModel.items = items
 				viewModel.lookRight(after: .typeIt)
 			}
 		case .snapIt:
@@ -103,6 +105,8 @@ struct LogMealSheet: View {
 		// Type it
 		case .typeIt:
 			TypeItView(typed: $viewModel.typed) {
+				items in
+				viewModel.items = items
 				viewModel.lookRight(after: .typeIt)
 			}
 

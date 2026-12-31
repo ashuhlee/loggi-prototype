@@ -10,7 +10,7 @@ struct TypeItView: View {
 	var close: (() -> Void)?
 
 	/// Called when the estimate is ready.
-	let estimated: () -> Void
+	let estimated: ([MealItem]) -> Void
 
 	// MARK: State (what it remembers)
 
@@ -52,7 +52,7 @@ struct TypeItView: View {
 
 		// Estimates once the button is tapped
 		.task(id: viewModel.isEstimating) {
-			await viewModel.estimate(then: estimated)
+			await viewModel.estimate(typed, then: estimated)
 		}
 	}
 
@@ -96,6 +96,6 @@ struct TypeItView: View {
 
 #Preview {
 	NavigationStack {
-		TypeItView(typed: .constant(MealItem.typed), close: {}, estimated: {})
+		TypeItView(typed: .constant(MealItem.typed), close: {}, estimated: {_ in})
 	}
 }

@@ -348,7 +348,7 @@ struct MealAndTime: View {
 			.accessibilityValue(meal.wrappedValue.name)
 
 			// The time
-			Text("Today, 8:12 AM")
+			Text("Today, \(Text(Date.now, style: .time))")
 				.font(.system(size: 15, weight: .medium))
 				.quietPill()
 		}

@@ -18,11 +18,6 @@ enum Estimator {
 		return answer.content
 	}
 
-	/// "Estimate meal" on Type it.
-	static func readWords() async {
-		try? await Task.sleep(for: .seconds(1))
-	}
-
 	/// "Estimate this plate" on Snap it. False when there's no food in the photo.
 	static func findsFood(in photo: UIImage) async -> Bool {
 		// Looks for food while the pretend estimate runs
