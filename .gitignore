@@ -73,3 +73,5 @@ DerivedData/
 
 # Old experiments, only kept on this Mac
 /Old versions/
+
+GoogleService-Info.plist

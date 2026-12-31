@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		13554B8230E621C8006E8F4E /* FirebaseAILogic in Frameworks */ = {isa = PBXBuildFile; productRef = 13554B8130E621C8006E8F4E /* FirebaseAILogic */; };
+		13554B8430E621D6006E8F4E /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = 13554B8330E621D6006E8F4E /* FirebaseAppCheck */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		4C061E3730545F4E0032894A /* LoggiPrototype.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LoggiPrototype.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -36,16 +41,26 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				13554B8430E621D6006E8F4E /* FirebaseAppCheck in Frameworks */,
+				13554B8230E621C8006E8F4E /* FirebaseAILogic in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		13554B8030E621C8006E8F4E /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		4C061E2E30545F4E0032894A = {
 			isa = PBXGroup;
 			children = (
 				4C061E3930545F4E0032894A /* LoggiPrototype */,
+				13554B8030E621C8006E8F4E /* Frameworks */,
 				4C061E3830545F4E0032894A /* Products */,
 			);
 			sourceTree = "<group>";
@@ -78,6 +93,8 @@
 			);
 			name = LoggiPrototype;
 			packageProductDependencies = (
+				13554B8130E621C8006E8F4E /* FirebaseAILogic */,
+				13554B8330E621D6006E8F4E /* FirebaseAppCheck */,
 			);
 			productName = LoggiPrototype;
 			productReference = 4C061E3730545F4E0032894A /* LoggiPrototype.app */;
@@ -107,6 +124,9 @@
 			);
 			mainGroup = 4C061E2E30545F4E0032894A;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				13554B7B30E61FA1006E8F4E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 4C061E3830545F4E0032894A /* Products */;
 			projectDirPath = "";
@@ -277,6 +297,7 @@
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -310,6 +331,7 @@
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -349,6 +371,30 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		13554B7B30E61FA1006E8F4E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.3.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		13554B8130E621C8006E8F4E /* FirebaseAILogic */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 13554B7B30E61FA1006E8F4E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAILogic;
+		};
+		13554B8330E621D6006E8F4E /* FirebaseAppCheck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 13554B7B30E61FA1006E8F4E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAppCheck;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 4C061E2F30545F4E0032894A /* Project object */;
 }
