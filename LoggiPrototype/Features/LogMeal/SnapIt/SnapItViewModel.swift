@@ -60,11 +60,9 @@ import SwiftUI
 		guard isEstimating, let photo = plate.photo else { return }
 
 		var items: [MealItem] = []
-
-		if #available(iOS 27.0, *),
-			let found = try? await Estimator.foods(in: photo)
-		{
-			items = found.map { MealItem($0) }
+		
+		if let found = try? await Estimator.foods(in: photo) {
+			items = found.map { MealItem($0)}
 		} else if await Estimator.findsFood(in: photo) {
 			// Without a model, a photo with food gets the sample
 			items = MealItem.sample
