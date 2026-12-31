@@ -71,6 +71,9 @@ DerivedData/
 # Personal notes
 /LEARN.md
 
+# Formatting rules, only kept on this Mac
+/.swift-format
+
 # Old experiments, only kept on this Mac
 /Old versions/
 
