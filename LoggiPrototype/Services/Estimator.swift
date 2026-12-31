@@ -83,8 +83,13 @@ enum Estimator {
 		let found = try await ask(
 			question,
 			rules: """
-				List each food and drink you see in the image on its own,
+				List each food and drink you see in the photo on its own,
 				with how many there are.
+				List toppings, sauces and sides too, if you can see them.
+				Count everything only once. Don't list a dish and its parts.
+				Use the plate, bowl or cutlery to judge how big the portions are.
+				Leave out garnishes that hardly have any calories, like herbs.
+				Only list what you can see. Don't guess what's hidden.
 				If there's no food or drink in the photo, the list is empty.
 				"""
 		)
