@@ -20,7 +20,7 @@ import SwiftUI
 	/// The drawing on the card, from the food with the most calories.
 	/// A drink only counts when there's nothing to eat.
 	var drawing: Food {
-		let foods = items.filter { $0.drawing != .drink }
+		let foods = items.filter { !$0.drawing.isDrink }
 		let choices = foods.isEmpty ? items : foods
 		let biggest = choices.max { $0.calories < $1.calories }
 		

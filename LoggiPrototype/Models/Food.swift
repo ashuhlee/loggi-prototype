@@ -5,6 +5,7 @@ import FoundationModels
 @Generable
 enum Food: String, CaseIterable, Identifiable {
 	case broth, friedEgg, pancakes, taco, drink, fruit, plate
+	case toast, salad, sushi, coffee
 
 	var id: String { rawValue }
 
@@ -17,6 +18,13 @@ enum Food: String, CaseIterable, Identifiable {
 		case .drink: "Drink"
 		case .fruit: "Fruit"
 		case .plate: "Plate"
+		case .toast: "Toast"
+		case .salad: "Salad"
+		case .sushi: "Sushi"
+		case .coffee: "Coffee"
 		}
 	}
+
+	/// Drinks only get the card when there's nothing to eat.
+	var isDrink: Bool { self == .drink || self == .coffee }
 }

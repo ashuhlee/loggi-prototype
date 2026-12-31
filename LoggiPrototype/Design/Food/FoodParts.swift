@@ -43,7 +43,10 @@ extension Food {
 		case .taco: tacoParts
 		case .drink: drinkParts
 		case .fruit: cherryParts
-		case .plate: [FoodPart(name: "whole")]
+		case .toast: toastParts
+		case .salad: saladParts
+		case .sushi: sushiParts
+		case .plate, .coffee: [FoodPart(name: "whole")]
 		}
 	}
 
@@ -124,6 +127,119 @@ extension Food {
 					after: 0.18
 				)
 			),
+		]
+	}
+
+	// MARK: Toast
+
+	private var toastParts: [FoodPart] {
+		[
+			FoodPart(name: "slices"),
+			FoodPart(
+				name: "butter",
+				move: Move(
+					hop: CGSize(width: 0, height: -12),
+					spin: -7,
+					stretch: 0.14,
+					pivot: UnitPoint(x: 0.52, y: 0.41),
+					after: 0.18
+				)
+			),
+		]
+	}
+
+	// MARK: Salad
+
+	private var saladParts: [FoodPart] {
+		// Toppings hop straight up, one after the other from left to right.
+		func up(
+			_ distance: Double,
+			spin: Double,
+			x: Double,
+			y: Double,
+			after: Double
+		) -> Move {
+			Move(
+				hop: CGSize(width: 0, height: -distance),
+				spin: spin,
+				pivot: UnitPoint(x: x, y: y),
+				after: after
+			)
+		}
+
+		return [
+			FoodPart(name: "bowl"),
+			FoodPart(
+				name: "oliveRight",
+				move: up(7, spin: 10, x: 0.82, y: 0.4, after: 0.34)
+			),
+			FoodPart(
+				name: "peppers",
+				move: up(3, spin: 0, x: 0.5, y: 0.5, after: 0.18)
+			),
+			FoodPart(
+				name: "tomatoes",
+				move: up(4, spin: -2, x: 0.43, y: 0.45, after: 0.2)
+			),
+			FoodPart(
+				name: "spinach",
+				move: up(5, spin: 3, x: 0.53, y: 0.42, after: 0.23)
+			),
+			FoodPart(
+				name: "onionRight",
+				move: up(7, spin: 8, x: 0.65, y: 0.31, after: 0.3)
+			),
+			FoodPart(
+				name: "onionLeft",
+				move: up(8, spin: -8, x: 0.3, y: 0.48, after: 0.21)
+			),
+			FoodPart(
+				name: "oliveLeft",
+				move: up(10, spin: -14, x: 0.22, y: 0.41, after: 0.18)
+			),
+			FoodPart(
+				name: "oliveTop",
+				move: up(9, spin: 10, x: 0.5, y: 0.26, after: 0.25)
+			),
+			FoodPart(
+				name: "oliveFront",
+				move: up(9, spin: 12, x: 0.42, y: 0.56, after: 0.25)
+			),
+			FoodPart(
+				name: "oliveMiddle",
+				move: up(10, spin: -12, x: 0.65, y: 0.42, after: 0.31)
+			),
+			FoodPart(
+				name: "cucumberTop",
+				move: up(8, spin: -8, x: 0.26, y: 0.29, after: 0.2)
+			),
+			FoodPart(
+				name: "cucumberFront",
+				move: up(9, spin: 9, x: 0.52, y: 0.46, after: 0.28)
+			),
+		]
+	}
+
+	// MARK: Sushi
+
+	private var sushiParts: [FoodPart] {
+		// Each roll hops a bit later than the one before. The back one stays lower,
+		// so it doesn't show above the Estimate tag.
+		func up(_ distance: Double, x: Double, y: Double, after: Double) -> Move {
+			Move(
+				hop: CGSize(width: 0, height: -distance),
+				spin: -4,
+				stretch: 0.04,
+				pivot: UnitPoint(x: x, y: y),
+				after: after
+			)
+		}
+
+		return [
+			FoodPart(name: "board"),
+			FoodPart(name: "rollBack", move: up(4, x: 0.65, y: 0.48, after: 0.39)),
+			FoodPart(name: "rollMiddle", move: up(9, x: 0.49, y: 0.57, after: 0.28)),
+			FoodPart(name: "rollFront", move: up(10, x: 0.33, y: 0.67, after: 0.17)),
 		]
 	}
 

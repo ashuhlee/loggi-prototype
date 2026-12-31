@@ -14,6 +14,10 @@ extension Food {
 		case .drink: .tilePeach
 		case .fruit: .tileBlue
 		case .plate: .brandPink
+		case .toast: .tileLime
+		case .salad: .brandLilac
+		case .sushi: .quiet
+		case .coffee: .tileBlue
 		}
 	}
 
@@ -30,6 +34,10 @@ extension Food {
 		case .drink: Place(size: 184.3, x: 321, y: 102.2)
 		case .fruit: Place(size: 184.3, x: 285, y: 51.3, turn: 12)
 		case .plate: Place(size: 170, x: 325.4, y: 77.9)
+		case .toast: Place(size: 178.3, x: 314, y: 95.8)
+		case .salad: Place(size: 155.4, x: 331.7, y: 81.1, turn: -5)
+		case .sushi: Place(size: 219.1, x: 321.3, y: 84.5)
+		case .coffee: Place(size: 170, x: 331, y: 88)
 		}
 	}
 
