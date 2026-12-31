@@ -16,6 +16,16 @@ import SwiftUI
 	// MARK: Worked out from the items
 
 	var total: Int { items.reduce(0) { $0 + $1.calories } }
+	
+	/// The drawing on the card, from the food with the most calories.
+	/// A drink only counts when there's nothing to eat.
+	var drawing: Food {
+		let foods = items.filter { $0.drawing != .drink }
+		let choices = foods.isEmpty ? items : foods
+		let biggest = choices.max { $0.calories < $1.calories }
+		
+		return biggest?.drawing ?? .plate
+	}
 
 	/// Like "Eggs, toast and oat latte".
 	var foods: String {

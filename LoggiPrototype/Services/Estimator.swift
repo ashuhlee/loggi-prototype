@@ -35,6 +35,7 @@ enum Estimator {
 				try await answer(from: gemini, to: question, rules: rules)
 			}
 			print("Gemini answered")
+			print(foods.map { "\($0.name): \($0.drawing)" })
 			return foods
 		} catch {
 			print("Gemini didn't answer:", error)

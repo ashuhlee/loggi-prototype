@@ -99,7 +99,11 @@ struct TodayView: View {
 				.glassEffect(.regular.interactive(), in: .circle)
 			Spacer()
 			CalendarButton()
-			AddButton(title: "New log", tint: .glassPink, width: 112)
+			Button {
+				viewModel.open(nil)
+			} label: {
+				AddButton(title: "New log", tint: .glassPink, width: 112)
+			}
 		}
 		.foregroundStyle(Color.barInk)
 	}

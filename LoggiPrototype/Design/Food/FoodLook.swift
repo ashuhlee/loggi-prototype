@@ -13,6 +13,7 @@ extension Food {
 		case .taco: .quiet
 		case .drink: .tilePeach
 		case .fruit: .tileBlue
+		case .plate: .brandPink
 		}
 	}
 
@@ -28,6 +29,7 @@ extension Food {
 		case .taco: Place(size: 157, x: 331.5, y: 93.5)
 		case .drink: Place(size: 184.3, x: 321, y: 102.2)
 		case .fruit: Place(size: 184.3, x: 285, y: 51.3, turn: 12)
+		case .plate: Place(size: 170, x: 325.4, y: 77.9)
 		}
 	}
 

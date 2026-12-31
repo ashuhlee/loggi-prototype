@@ -21,12 +21,12 @@ import SwiftUI
 	var meal = Meal.breakfast
 
 	/// The food that was tapped, for "Type it instead".
-	private var tapped = Food.broth
+	private var tapped: Food?
 	var needsConnection = false
 
 	// MARK: Actions (what happens)
 
-	func open(_ food: Food) {
+	func open(_ food: Food?) {
 		meal = .breakfast
 		tapped = food
 

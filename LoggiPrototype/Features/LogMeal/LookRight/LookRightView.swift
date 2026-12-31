@@ -6,7 +6,7 @@ import SwiftUI
 struct LookRightView: View {
 	// MARK: Passed in
 
-	let food: Food
+	let food: Food?
 	var way = Way.typeIt
 	let save: () -> Void
 
@@ -21,7 +21,7 @@ struct LookRightView: View {
 	
 	init(
 		items: [MealItem] = MealItem.sample,
-		food: Food,
+		food: Food?,
 		way: Way = .typeIt,
 		save: @escaping () -> Void,
 		enterTotal: @escaping (_ total: Int, _ foods: String) -> Void = { _, _ in }
@@ -42,7 +42,7 @@ struct LookRightView: View {
 			VStack(alignment: .leading, spacing: 16) {
 				MealAndTime()
 				EstimateCard(
-					food: food,
+					food: food ?? viewModel.drawing,
 					total: viewModel.total,
 					wait: 0,
 					way: way

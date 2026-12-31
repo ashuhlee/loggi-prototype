@@ -43,6 +43,7 @@ extension Food {
 		case .taco: tacoParts
 		case .drink: drinkParts
 		case .fruit: cherryParts
+		case .plate: [FoodPart(name: "whole")]
 		}
 	}
 

@@ -10,6 +10,7 @@ struct MealItem: Identifiable, Equatable {
 	var caloriesEach: Int?
 	var count: Int
 	var isEstimating = false
+	var drawing = Food.plate
 
 	var calories: Int { isEstimating ? 0 : (caloriesEach ?? 0) * count }
 
@@ -76,6 +77,7 @@ extension MealItem {
 			tile: MealItem.tiles.randomElement()?.color ?? .tileBlue,
 			caloriesEach: food.caloriesEach,
 			count: food.count,
+			drawing: food.drawing
 		)
 	}
 }

@@ -11,7 +11,7 @@ struct LogMealSheet: View {
 	// MARK: Passed in
 
 	let way: Way
-	let food: Food
+	let food: Food?
 	let close: () -> Void
 
 	// MARK: State (what it remembers)
@@ -22,7 +22,7 @@ struct LogMealSheet: View {
 
 	init(
 		way: Way,
-		food: Food,
+		food: Food?,
 		extraWait: Double = 0,
 		close: @escaping () -> Void
 	) {

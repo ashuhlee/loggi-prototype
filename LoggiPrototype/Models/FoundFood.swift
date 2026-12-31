@@ -15,4 +15,9 @@ import FoundationModels
 
 	@Guide(description: "Calories for one of them")
 	var caloriesEach: Int
+	
+	@Guide(
+		description: "The drawing of this food, like taco for tacos. Plate means there is no drawing of it, so only use it if none of the others match"
+	)
+	var drawing: Food
 }
