@@ -17,7 +17,23 @@ struct LookRightView: View {
 
 	@Environment(\.meal) private var meal
 
-	@State private var viewModel = LookRightViewModel()
+	@State private var viewModel: LookRightViewModel
+	
+	init(
+		items: [MealItem] = MealItem.sample,
+		food: Food,
+		way: Way = .typeIt,
+		save: @escaping () -> Void,
+		enterTotal: @escaping (_ total: Int, _ foods: String) -> Void = { _, _ in }
+	)
+	{
+		self.food = food
+		self.way = way
+		self.save = save
+		self.enterTotal = enterTotal
+		
+		_viewModel = State(initialValue: LookRightViewModel(items: items))
+	}
 
 	// MARK: Body (what it shows)
 

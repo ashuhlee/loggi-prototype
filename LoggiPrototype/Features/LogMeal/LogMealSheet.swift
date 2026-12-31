@@ -108,7 +108,12 @@ struct LogMealSheet: View {
 
 		// After the estimate
 		case .lookRight(let way):
-			LookRightView(food: food, way: way, save: close) { total, foods in
+			LookRightView(
+				items: way == .typeIt ? viewModel.items : MealItem.sample,
+				food: food,
+				way: way,
+				save: close
+			) { total, foods in
 				viewModel.enterTotal(total, foods: foods, after: way)
 			}
 		case .enterTotal(let total, let words):

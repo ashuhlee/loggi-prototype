@@ -2,8 +2,12 @@ import SwiftUI
 
 /// The logic behind "Look right?": the list of foods, and what they add up to.
 @Observable final class LookRightViewModel {
-	var items = MealItem.sample
+	var items: [MealItem]
 	var latteSize = "Large"
+	
+	init(items: [MealItem] = MealItem.sample) {
+		self.items = items
+	}
 
 	/// The item that's open in Edit item.
 	var opened: MealItem?

@@ -40,6 +40,7 @@ import SwiftUI
 	// MARK: What people added
 
 	var typed = MealItem.typed
+	var items = MealItem.sample
 	let plate = Plate()
 
 	// MARK: Asking for a photo

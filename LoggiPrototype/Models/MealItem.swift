@@ -66,3 +66,16 @@ struct MealItem: Identifiable, Equatable {
 		("Lime", .tileLime), ("Sky", .tileBlue),
 	]
 }
+
+	/// Turns a food from the model into one for the list.
+extension MealItem {
+	init(_ food: FoundFood) {
+		self.init(
+			name: food.name,
+			emoji: food.emoji,
+			tile: MealItem.tiles.randomElement()?.color ?? .tileBlue,
+			caloriesEach: food.caloriesEach,
+			count: food.count,
+		)
+	}
+}
