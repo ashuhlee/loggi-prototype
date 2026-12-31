@@ -1,8 +1,23 @@
+import FoundationModels
 import UIKit
 
-/// Stands in for Google Gemini. Nothing is really estimated, it only takes about as long.
-/// In Loggi, this is the one place that has to change.
 enum Estimator {
+
+	static func foods(in words: String) async throws -> [FoundFood] {
+		let session = LanguageModelSession(
+			instructions:
+				"""
+				List each food and drink on its own, with how many there are.
+				Two eggs on toast is eggs, 2, and toast, 1.
+				"""
+		)
+		let answer = try await session.respond(
+			to: words,
+			generating: [FoundFood].self
+		)
+		return answer.content
+	}
+
 	/// "Estimate meal" on Type it.
 	static func readWords() async {
 		try? await Task.sleep(for: .seconds(1))

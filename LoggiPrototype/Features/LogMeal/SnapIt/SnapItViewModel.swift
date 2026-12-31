@@ -11,7 +11,7 @@ import SwiftUI
 
 	// MARK: What the photo can't show
 
-	let hiddenThings = ["Butter", "Oil", "Dressing", "Sugar", "Cheese"]
+	let hiddenThings: [String] = ["Butter", "Oil", "Dressing", "Sugar", "Cheese"]
 
 	var note: String {
 		get { plate.note }
