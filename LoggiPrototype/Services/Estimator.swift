@@ -2,7 +2,8 @@ import FoundationModels
 import UIKit
 
 enum Estimator {
-
+	
+	/// Type it
 	static func foods(in words: String) async throws -> [FoundFood] {
 		let session = LanguageModelSession(
 			instructions:
@@ -16,6 +17,26 @@ enum Estimator {
 			generating: [FoundFood].self
 		)
 		return answer.content
+	}
+	
+	/// Snap it
+	@available(iOS 27.0, *)
+	static func foods(in photo: UIImage) async throws -> [FoundFood] {
+		guard let image = photo.cgImage else { return [] }
+		
+		let session = LanguageModelSession(
+			instructions:
+				"""
+				List each food and drink you see in the image on its own,
+				with how many there are.
+				If there's no food or drink in the photo, the list is empty.
+				"""
+		)
+		let answer = try await session.respond(generating: [FoundFood].self) {
+			"What food and drink is in this photo?"
+			Attachment(image)
+		}
+		return answer.content.filter { $0.count > 0 && $0.caloriesEach > 0 }
 	}
 
 	/// "Estimate this plate" on Snap it. False when there's no food in the photo.

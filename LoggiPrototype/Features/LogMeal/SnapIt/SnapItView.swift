@@ -79,7 +79,7 @@ struct SnapItPhotoView: View {
 	let typeInstead: () -> Void
 
 	/// Called when the estimate is ready.
-	let estimated: () -> Void
+	let estimated: ([MealItem]) -> Void
 
 	// MARK: State (what it remembers)
 
@@ -94,7 +94,7 @@ struct SnapItPhotoView: View {
 		plate: Plate,
 		sources: PhotoSources,
 		typeInstead: @escaping () -> Void,
-		estimated: @escaping () -> Void
+		estimated: @escaping ([MealItem]) -> Void
 	) {
 		self.sources = sources
 		self.typeInstead = typeInstead
@@ -364,7 +364,7 @@ private struct WrappingRow: Layout {
 			plate: plate,
 			sources: PhotoSources(library: {}, camera: {}, files: {}),
 			typeInstead: {},
-			estimated: {}
+			estimated: { _ in }
 		)
 	}
 	.onAppear { plate.show(UIImage(resource: .samplePlate)) }

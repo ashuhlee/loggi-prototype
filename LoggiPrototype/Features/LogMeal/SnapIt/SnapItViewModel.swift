@@ -56,13 +56,23 @@ import SwiftUI
 	}
 
 	/// Waits for the estimate, then opens the next page. Without food in the photo, it stays here.
-	func estimate(then showResult: () -> Void) async {
+	func estimate(then showResult: ([MealItem]) -> Void) async {
 		guard isEstimating, let photo = plate.photo else { return }
 
-		let isUnclear = await !Estimator.findsFood(in: photo)
+		var items: [MealItem] = []
+
+		if #available(iOS 27.0, *),
+			let found = try? await Estimator.foods(in: photo)
+		{
+			items = found.map { MealItem($0) }
+		} else if await Estimator.findsFood(in: photo) {
+			// Without a model, a photo with food gets the sample
+			items = MealItem.sample
+		}
+
 		guard !Task.isCancelled else { return }
 
-		if isUnclear {
+		if items.isEmpty {
 			withAnimation(.smooth(duration: 0.35)) {
 				plate.isUnclear = true
 				isEstimating = false
@@ -70,7 +80,7 @@ import SwiftUI
 			return
 		}
 
-		showResult()
+		showResult(items)
 
 		// Once it's out of view, get the button ready for anyone who comes back.
 		try? await Task.sleep(for: .seconds(1.2))

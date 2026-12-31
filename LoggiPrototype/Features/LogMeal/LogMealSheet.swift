@@ -91,7 +91,10 @@ struct LogMealSheet: View {
 				plate: viewModel.plate,
 				sources: sources,
 				typeInstead: viewModel.typeInstead,
-				estimated: { viewModel.lookRight(after: .snapIt) }
+				estimated: { items in
+					viewModel.items = items
+					viewModel.lookRight(after: .snapIt)
+				}
 			)
 		case .allowCamera:
 			AllowCameraView(next: viewModel.askForCamera)
@@ -113,7 +116,7 @@ struct LogMealSheet: View {
 		// After the estimate
 		case .lookRight(let way):
 			LookRightView(
-				items: way == .typeIt ? viewModel.items : MealItem.sample,
+				items: viewModel.items,
 				food: food,
 				way: way,
 				save: close
